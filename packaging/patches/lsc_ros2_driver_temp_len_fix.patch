@@ -1,0 +1,21 @@
+diff --git a/src/socket.cpp b/src/socket.cpp
+index d0188e5..43fcb5a 100755
+--- a/src/socket.cpp
++++ b/src/socket.cpp
+@@ -131,7 +131,7 @@ void* readCallback(void* arg)
+ {
+     int32_t read_cnt = 0;
+     int ret = 0;
+-    unsigned char r_buffer[16384] = {0, }, temp_len[4] = {0, };
++    unsigned char r_buffer[16384] = {0, }, temp_len[5] = {0, };
+     tcpComm* sock = (tcpComm*) arg;
+ 
+     std::vector<unsigned char> vec, vec_dataSize; 
+@@ -224,6 +224,7 @@ void* readCallback(void* arg)
+                                 {
+                                     temp_len[i] = vec_dataSize[i];
+                                 }
++                                temp_len[4] = '\0';
+                                 dataSize = strtoul((const char*) temp_len, NULL, 16);
+ 
+                                 if(dataSize > 0)

@@ -9,6 +9,8 @@
 [![Build](https://img.shields.io/badge/Build-Colcon_Symlink-brightgreen?style=flat-square)](https://colcon.readthedocs.io/)
 [![Hardware](https://img.shields.io/badge/Hardware-SocketCAN_500kbps-orange?style=flat-square)](https://www.kernel.org/doc/Documentation/networking/can.txt)
 
+> **Software Docs & Modular Plugin ("Lego") System:** See [`docs/README.md`](docs/README.md) for Quick Start, Architecture Flow, Modification Map, Plugin Package Tutorial (`templates/polebot_plugin_template/`), and Official Lab Contact details for requesting full Hardware/DED/CAD documents.
+
 ---
 
 ## Table of Contents

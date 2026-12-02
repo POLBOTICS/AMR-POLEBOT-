@@ -1,0 +1,61 @@
+# AMR-POLEBOT Core Brain v1.0.0 — Docker / Podman Compose
+# Usage:
+#   # Physical Robot Mode (Web Dashboard 5050 + PZEM-017 + Safety Supervisor):
+#   podman compose -f packaging/compose.yaml up polebot-hardware
+#
+#   # Simulation Mode (Gazebo Harmonic + SLAM + RViz2 + Web Dashboard 5050):
+#   xhost +local: && podman compose -f packaging/compose.yaml up polebot-sim
+
+services:
+  polebot-hardware:
+    build:
+      context: ..
+      dockerfile: packaging/Containerfile
+    image: amr-polebot-brain:1.0.0
+    container_name: polebot-brain-hw
+    network_mode: host
+    privileged: true
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - POLEBOT_MAPS_DIR=/opt/polebot_ws/maps
+      - DISPLAY=${DISPLAY:-}
+      - QT_QPA_PLATFORM=xcb
+    volumes:
+      - ../maps:/opt/polebot_ws/maps:rw
+      - /dev:/dev
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    command:
+      - ros2
+      - launch
+      - polebot_bringup
+      - polebot_brain.launch.py
+      - mode:=hardware
+      - launch_battery:=true
+    restart: unless-stopped
+
+  polebot-sim:
+    build:
+      context: ..
+      dockerfile: packaging/Containerfile
+    image: amr-polebot-brain:1.0.0
+    container_name: polebot-brain-sim
+    network_mode: host
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+      - POLEBOT_SIM_MODE=1
+      - POLEBOT_MAPS_DIR=/opt/polebot_ws/maps
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_QPA_PLATFORM=xcb
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ../maps:/opt/polebot_ws/maps:rw
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    command:
+      - ros2
+      - launch
+      - polebot_bringup
+      - polebot_brain.launch.py
+      - mode:=sim
