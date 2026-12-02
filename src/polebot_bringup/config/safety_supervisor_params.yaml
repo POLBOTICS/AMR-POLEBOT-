@@ -1,0 +1,8 @@
+safety_supervisor_node:
+  ros__parameters:
+    # Enable automatic zero-velocity cutoff when 48V lead-acid pack drops critically low
+    enable_battery_cutoff: true
+    warn_voltage: 46.4          # ~20% SoC on 4x12V GS VRLA pack
+    critical_voltage: 43.0      # Sustained critical cutoff threshold
+    critical_debounce_sec: 5.0  # Must persist 5s continuously to ignore brief startup sag
+    min_valid_voltage: 5.0      # Ignore 0V readings when sensor is disconnected

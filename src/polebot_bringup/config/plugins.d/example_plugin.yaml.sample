@@ -1,0 +1,31 @@
+# ==============================================================================
+# Example Drop-In Plugin Manifest (DISABLED by `.sample` extension)
+# ==============================================================================
+# To register a real plugin:
+#   1. Copy this file to `my_mpc_controller.yaml` in this same folder.
+#   2. Fill in your ROS 2 package name, launch file, and category.
+#   3. Valid categories:
+#        - motion_control
+#        - path_planning
+#        - obstacle_avoidance
+#        - slam_method
+# ==============================================================================
+
+id: my_custom_controller
+category: motion_control
+name: "My Custom Controller (Example)"
+badge: "Custom Plugin"
+author: "Your Name — POLMAN TA 2026"
+version: "0.1.0"
+mode: launch
+package: polebot_plugin_template
+launch_file: plugin.launch.py
+launch_args:
+  max_linear_vel: "0.15"
+  max_angular_vel: "0.25"
+supports_sim_time: true
+description: "Example standalone controller plugin subscribing /odom, /scan, /plan, /safety/estop and publishing /cmd_vel."
+params:
+  max_linear_vel: "0.15 m/s"
+  max_angular_vel: "0.25 rad/s"
+  safety_estop: "subscribed"

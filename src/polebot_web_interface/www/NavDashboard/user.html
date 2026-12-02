@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POLEBOT AMR — Operator Navigation Interface</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="user.css?v=1.0.0">
+</head>
+<body>
+  <script>
+    // Ensure operator/engineer session exists; default to login if none (unless preview query passed)
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('demo') === 'operator') {
+        localStorage.setItem('polebot_auth_session', JSON.stringify({
+          username: 'operator',
+          role: 'operator',
+          displayName: 'Operator Lapangan',
+          loggedInAt: new Date().toISOString()
+        }));
+      }
+      const raw = localStorage.getItem('polebot_auth_session');
+      if (!raw) {
+        window.location.replace('/login.html');
+        return;
+      }
+      try {
+        const s = JSON.parse(raw);
+        if (s.role === 'engineer' && params.get('view') !== 'user') {
+          window.location.replace('/index.html');
+        }
+      } catch (e) {
+        window.location.replace('/login.html');
+      }
+    })();
+  </script>
+
+  <div class="app-shell">
+    <!-- Top Navbar (PoleBot Monitoring & Control Style) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-badge">
+          <img src="assets/logo-polman.png" alt="Logo POLMAN">
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">
+            <h1>PoleBot AMR</h1>
+            <span class="role-pill">OPERATOR MODE</span>
+          </div>
+          <p class="brand-subtitle">User Navigation Interface · Set Posisi Awal &amp; Goal Navigasi</p>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="status-chip" id="chip-ros">
+          <span class="chip-dot"></span>
+          <div>
+            <small>ROSBridge</small>
+            <strong id="ros-status-text">Connecting...</strong>
+          </div>
+        </div>
+        <div class="status-chip chip-info">
+          <div>
+            <small>Active Map</small>
+            <strong id="map-status-text">Waiting /map</strong>
+          </div>
+        </div>
+        <div class="status-chip chip-nav" id="chip-nav">
+          <div>
+            <small>Nav2 State</small>
+            <strong id="nav-top-state">IDLE</strong>
+          </div>
+        </div>
+        <div class="status-chip chip-info" id="chip-battery" title="PZEM-017 Battery Monitor">
+          <div>
+            <small>Battery (PZEM-017)</small>
+            <strong id="battery-top-text">--% · --.-V</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="user-profile">
+          <div class="user-meta">
+            <span id="user-display-name">Operator Lapangan</span>
+            <small>Role: User / Operator</small>
+          </div>
+          <div class="user-avatar" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logoutUser()" title="Logout dan ganti akun">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="workspace">
+      <!-- Left: Interactive 2D Navigation Map -->
+      <section class="map-card">
+        <div class="map-card-header">
+          <div class="map-title-group">
+            <div class="title-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                <line x1="8" y1="2" x2="8" y2="18"/>
+                <line x1="16" y1="6" x2="16" y2="22"/>
+              </svg>
+            </div>
+            <div>
+              <h2>Peta Navigasi Robot (Real-Time)</h2>
+              <p>Klik &amp; tarik pada peta untuk mengatur posisi awal atau titik tujuan robot</p>
+            </div>
+          </div>
+
+          <div class="mode-toolbar" role="toolbar" aria-label="Alat Operator">
+            <button class="mode-btn active" id="btn-mode-view" onclick="setOperatorMode('view')">
+              <span>👁️</span> Pan / Geser
+            </button>
+            <button class="mode-btn mode-init" id="btn-mode-init" onclick="setOperatorMode('initial_pose')">
+              <span>📍</span> Set Posisi Awal
+            </button>
+            <button class="mode-btn mode-goal" id="btn-mode-goal" onclick="setOperatorMode('goal')">
+              <span>🎯</span> Tentukan Goal
+            </button>
+            <div class="toolbar-sep"></div>
+            <button class="mode-btn" onclick="fitMapToCanvas()" title="Pas-kan peta ke layar">⌖ Fit Map</button>
+            <button class="mode-btn" id="btn-follow" onclick="toggleFollowRobot()">🔄 Follow</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="nav-canvas"></canvas>
+
+          <!-- Floating Legend -->
+          <div class="map-legend">
+            <div class="legend-item"><span class="swatch swatch-robot"></span> Robot AMR</div>
+            <div class="legend-item"><span class="swatch swatch-scan"></span> LiDAR Scan</div>
+            <div class="legend-item"><span class="swatch swatch-init"></span> Posisi Awal</div>
+            <div class="legend-item"><span class="swatch swatch-goal"></span> Goal Tujuan</div>
+            <div class="legend-item"><span class="swatch swatch-path"></span> Jalur Rencana</div>
+          </div>
+
+          <!-- Zoom buttons -->
+          <div class="zoom-controls">
+            <button onclick="zoomCanvas(1.2)" title="Zoom In">+</button>
+            <button onclick="zoomCanvas(1/1.2)" title="Zoom Out">−</button>
+          </div>
+
+          <!-- Empty/Connecting overlay -->
+          <div class="stage-overlay" id="stage-overlay">
+            <div class="overlay-box">
+              <div class="spinner"></div>
+              <h3 id="overlay-title">Menghubungkan ke Simulasi ROS 2...</h3>
+              <p id="overlay-sub">Menunggu topik <code>/map</code> dari map_server / Gazebo</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="map-footer">
+          <span id="cursor-coords">Kursor Peta: X — m, Y — m</span>
+          <span id="mode-hint">Mode: <strong>Pan / Geser</strong> — Pilih "Set Posisi Awal" atau "Tentukan Goal" untuk berinteraksi</span>
+        </div>
+      </section>
+
+      <!-- Right: Simplified Operator Control Panel -->
+      <aside class="control-column">
+        <!-- Card 1: Robot Pose & Navigation Status -->
+        <section class="panel-card">
+          <div class="card-head">
+            <h3>Status Robot &amp; Navigasi</h3>
+            <span class="state-badge state-idle" id="state-badge">IDLE</span>
+          </div>
+          <p class="status-detail" id="nav-status-sub">Siap menerima posisi awal atau target goal navigasi.</p>
+
+          <div class="pose-grid">
+            <div class="pose-box">
+              <small>POSISI X</small>
+              <strong id="pose-x">0.00 m</strong>
+            </div>
+            <div class="pose-box">
+              <small>POSISI Y</small>
+              <strong id="pose-y">0.00 m</strong>
+            </div>
+            <div class="pose-box">
+              <small>HEADING</small>
+              <strong id="pose-yaw">0.0°</strong>
+            </div>
+          </div>
+
+          <div class="telemetry-strip">
+            <div><span>Jarak Tersisa</span><strong id="nav-distance">—</strong></div>
+            <div><span>Estimasi (ETA)</span><strong id="nav-eta">—</strong></div>
+            <div><span>Kecepatan</span><strong id="robot-speed">0.00 m/s</strong></div>
+          </div>
+        </section>
+
+        <!-- Card 2: Step 1 - Initial Pose -->
+        <section class="panel-card card-init">
+          <div class="card-head">
+            <div class="step-title">
+              <span class="step-num init-num">1</span>
+              <h3>Posisi Awal Robot</h3>
+            </div>
+            <span class="topic-tag">/initialpose</span>
+          </div>
+          <p class="card-desc">Klik tombol <strong>Set Posisi Awal</strong>, lalu klik &amp; tarik pada peta searah hadap depan robot untuk inisialisasi lokalisasi AMCL.</p>
+
+          <div class="coord-preview" id="init-preview">
+            <span id="init-coord-text">Belum dipilih — gunakan alat "Set Posisi Awal" di peta</span>
+          </div>
+
+          <div class="heading-row">
+            <label for="init-yaw-input">Orientasi Awal (Yaw °)</label>
+            <input type="number" id="init-yaw-input" value="0" step="5" onchange="updateInitHeading(this.value)">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-outline-init" onclick="setOperatorMode('initial_pose')">📍 Pilih di Peta</button>
+            <button class="btn-primary-init" id="btn-publish-init" onclick="publishInitialPose()" disabled>✓ Tetapkan Posisi Awal</button>
+          </div>
+        </section>
+
+        <!-- Card 3: Step 2 - Navigation Goal -->
+        <section class="panel-card card-goal">
+          <div class="card-head">
+            <div class="step-title">
+              <span class="step-num goal-num">2</span>
+              <h3>Tentukan Goal Tujuan</h3>
+            </div>
+            <span class="topic-tag">/navigate_to_pose</span>
+          </div>
+          <p class="card-desc">Klik tombol <strong>Tentukan Goal</strong>, lalu klik &amp; tarik pada titik tujuan di peta untuk menentukan posisi dan arah tiba robot.</p>
+
+          <div class="coord-preview" id="goal-preview">
+            <span id="goal-coord-text">Belum dipilih — gunakan alat "Tentukan Goal" di peta</span>
+          </div>
+
+          <div class="heading-row">
+            <label for="goal-yaw-input">Orientasi Tujuan (Yaw °)</label>
+            <input type="number" id="goal-yaw-input" value="0" step="5" onchange="updateGoalHeading(this.value)">
+          </div>
+
+          <div class="btn-stack">
+            <div class="btn-row">
+              <button class="btn-outline-goal" onclick="setOperatorMode('goal')">🎯 Pilih di Peta</button>
+              <button class="btn-primary-goal" id="btn-send-goal" onclick="sendNavigationGoal()" disabled>🚀 Kirim Goal</button>
+            </div>
+            <button class="btn-cancel-nav" id="btn-cancel-goal" onclick="cancelNavigationGoal()" disabled>⏹ Batalkan Navigasi</button>
+          </div>
+        </section>
+
+        <!-- Role Boundary Note -->
+        <div class="engineer-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span>Mode Operator dibatasi pada penentuan <strong>Posisi Awal</strong> &amp; <strong>Goal</strong>. Pemetaan SLAM, Safety Zone, Motion Controller &amp; System Control diakses melalui login <strong>Engineer</strong>.</span>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="user.js?v=1.0.0"></script>
+</body>
+</html>

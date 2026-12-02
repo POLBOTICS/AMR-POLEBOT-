@@ -8,6 +8,7 @@ from launch_ros.actions import Node
 def launch_setup(context, *args, **kwargs):
     controller_type = LaunchConfiguration('controller').perform(context).lower()
     planner_type = LaunchConfiguration('planner').perform(context).lower()
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context).lower() in ('true', '1', 'yes')
 
     actions = []
 
@@ -19,7 +20,7 @@ def launch_setup(context, *args, **kwargs):
             name='bfs_planner',
             output='screen',
             parameters=[{
-                'use_sim_time': False,
+                'use_sim_time': use_sim_time,
                 'algorithm': planner_type,
             }],
         )
@@ -33,7 +34,7 @@ def launch_setup(context, *args, **kwargs):
             name='odom_to_posearray_node',
             output='screen',
             parameters=[{
-                'use_sim_time': False,
+                'use_sim_time': use_sim_time,
                 'odom_topic': '/odom',
                 'posearray_topic': '/model/ddr/pose',
                 'frame_id': 'odom',
@@ -45,7 +46,7 @@ def launch_setup(context, *args, **kwargs):
             name='pitdt_profiled_pure_pursuit_controller_node',
             output='screen',
             parameters=[{
-                'use_sim_time': False,
+                'use_sim_time': use_sim_time,
                 'pose_topic': '/model/ddr/pose',
                 'reference_path_topic': '/reference_path',
                 'cmd_vel_topic': '/cmd_vel',
@@ -85,7 +86,7 @@ def launch_setup(context, *args, **kwargs):
             name='sliding_mode_controller',
             output='screen',
             parameters=[{
-                'use_sim_time': False,
+                'use_sim_time': use_sim_time,
                 'default_mode': 0,  # 0=Solo
                 'enable_obstacle_stop': True,
             }],
@@ -99,5 +100,6 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('controller', default_value='none', description='pid | smc | none'),
         DeclareLaunchArgument('planner', default_value='none', description='bfs | astar | none'),
+        DeclareLaunchArgument('use_sim_time', default_value='false', description='Use simulation clock'),
         OpaqueFunction(function=launch_setup),
     ])

@@ -17,6 +17,36 @@
     <link rel="stylesheet" href="styles.css?v=1.0.1">
 </head>
 <body>
+<script>
+    (function () {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('role') === 'engineer') {
+            localStorage.setItem('polebot_auth_session', JSON.stringify({
+                username: 'engineer',
+                role: 'engineer',
+                displayName: 'Robotics Engineer',
+                loggedInAt: new Date().toISOString()
+            }));
+        }
+        const raw = localStorage.getItem('polebot_auth_session');
+        if (!raw) {
+            window.location.replace('/login.html');
+            return;
+        }
+        try {
+            const s = JSON.parse(raw);
+            if (s.role !== 'engineer') {
+                window.location.replace('/user.html');
+            }
+        } catch (e) {
+            window.location.replace('/login.html');
+        }
+    })();
+    function logoutEngineer() {
+        localStorage.removeItem('polebot_auth_session');
+        window.location.href = '/login.html';
+    }
+</script>
 
 <!-- TELEOP OVERLAY (Global) -->
 <div id="teleop-overlay" style="display: none;">
@@ -50,11 +80,17 @@
             <button class="tab-btn" id="tab-system" onclick="switchTab('system')">System Control</button>
         </div>
     </div>
-    <div class="header-right">
+    <div class="header-right" style="display:flex; align-items:center; gap:8px;">
+        <div id="battery-pill" title="PZEM-017 Battery Monitor (/battery/telemetry)" style="display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#94a3b8; background:rgba(30,41,59,0.7); border:1px solid rgba(148,163,184,0.3);">
+            <span id="battery-icon">🔋</span>
+            <span id="battery-text">BATT --</span>
+        </div>
+        <span style="padding:3px 9px; border-radius:999px; font-size:10px; font-weight:700; letter-spacing:0.05em; color:#93c5fd; background:rgba(59,130,246,0.16); border:1px solid rgba(59,130,246,0.4);">ENGINEER MODE</span>
         <div id="ws-badge" class="badge badge-disconnected">
             <div class="badge-dot"></div>
             <span id="ws-label">Disconnected</span>
         </div>
+        <button onclick="logoutEngineer()" title="Logout & switch role" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(239,68,68,0.38); background:rgba(127,29,29,0.28); color:#fecaca; font-size:11px; font-weight:700; cursor:pointer;">Logout</button>
     </div>
 </div>
 

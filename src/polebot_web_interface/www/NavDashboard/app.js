@@ -122,6 +122,9 @@ function subscribeTopics() {
     send({ op: 'subscribe', topic: '/tf_static', type: 'tf2_msgs/msg/TFMessage', throttle_rate: 0 });
     // Teleop
     send({ op: 'advertise', topic: '/cmd_vel', type: 'geometry_msgs/msg/Twist' });
+    // Battery telemetry (PZEM-017)
+    send({ op: 'subscribe', topic: '/battery/telemetry', type: 'std_msgs/msg/String', throttle_rate: 500 });
+    send({ op: 'subscribe', topic: '/battery_state', type: 'sensor_msgs/msg/BatteryState', throttle_rate: 1000 });
 }
 
 let topicHz = { map: 0, tf: 0, scan: 0, odom: 0 };
@@ -180,8 +183,60 @@ function handleMessage(msg) {
         if (showLocalCostmap) {
             localCostmapMesh3D = processCostmapToMesh(msg.msg, localCostmapMesh3D, 'local');
         }
+    } else if (msg.topic === '/battery/telemetry') {
+        try {
+            updateBatteryHUD(JSON.parse(msg.msg.data));
+        } catch (e) { }
+    } else if (msg.topic === '/battery_state') {
+        if (!window._gotBatteryTelemetryJson) {
+            updateBatteryHUD({
+                online: msg.msg.present !== false,
+                voltage: msg.msg.voltage || 0,
+                current: Math.abs(msg.msg.current || 0),
+                soc_pct: Math.round((msg.msg.percentage || 0) * 100),
+                power_w: (msg.msg.voltage || 0) * Math.abs(msg.msg.current || 0),
+                status: 'OK'
+            });
+        }
     }
     applyLayerVisibility();
+}
+
+function updateBatteryHUD(b) {
+    const pill = document.getElementById('battery-pill');
+    const txt = document.getElementById('battery-text');
+    if (!pill || !txt || !b) return;
+    if (b.pack_nominal_v !== undefined) window._gotBatteryTelemetryJson = true;
+
+    if (!b.online) {
+        txt.textContent = 'BATT OFFLINE';
+        pill.style.color = '#94a3b8';
+        pill.style.background = 'rgba(30,41,59,0.7)';
+        pill.style.borderColor = 'rgba(148,163,184,0.3)';
+        pill.title = `PZEM-017 Offline (${b.port || '/dev/pzem017'})`;
+        return;
+    }
+
+    const v = Number(b.voltage || 0);
+    const a = Number(b.current || 0);
+    const w = Number(b.power_w || 0);
+    const soc = Math.round(Number(b.soc_pct || 0));
+    txt.textContent = `${soc}% · ${v.toFixed(1)}V · ${a.toFixed(1)}A`;
+
+    if (b.status === 'CRITICAL' || b.low_alarm || soc < 15) {
+        pill.style.color = '#fecaca';
+        pill.style.background = 'rgba(153,27,27,0.45)';
+        pill.style.borderColor = 'rgba(239,68,68,0.65)';
+    } else if (b.status === 'LOW' || soc < 30) {
+        pill.style.color = '#fde68a';
+        pill.style.background = 'rgba(146,64,14,0.4)';
+        pill.style.borderColor = 'rgba(245,158,11,0.6)';
+    } else {
+        pill.style.color = '#bbf7d0';
+        pill.style.background = 'rgba(20,83,45,0.4)';
+        pill.style.borderColor = 'rgba(34,197,94,0.55)';
+    }
+    pill.title = `PZEM-017 (${b.port || ''}) | Pack ${b.pack_nominal_v || 48}V | Power: ${w.toFixed(1)} W | Energy: ${Number(b.energy_wh || 0).toFixed(0)} Wh | Shunt: ${b.shunt_range || '-'}`;
 }
 
 // Smoothing parameter (EMA) for jitter reduction
@@ -450,10 +505,15 @@ function saveMap() {
     });
 }
 
+let workspaceMapsDir = '';
+
 function fetchMapList() {
     fetch('/api/maps')
         .then(res => res.json())
         .then(data => {
+            if (data.maps_dir) {
+                workspaceMapsDir = data.maps_dir;
+            }
             const dropdown = document.getElementById('map-dropdown');
             if (dropdown && data.maps) {
                 dropdown.innerHTML = '';
@@ -694,7 +754,7 @@ function serializeMap() {
         id: 'serialize_map_call',
         service: '/slam_toolbox/serialize_map',
         args: {
-            filename: `/home/mirae/Desktop/AMR-POLEBOT-WS/maps/${mapName}`
+            filename: `${workspaceMapsDir || 'maps'}/${mapName}`
         }
     });
 

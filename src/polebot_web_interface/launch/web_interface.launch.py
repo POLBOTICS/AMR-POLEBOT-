@@ -1,10 +1,16 @@
 import os
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription
+from launch.conditions import IfCondition
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
 from ament_index_python.packages import get_package_share_directory
 
 def generate_launch_description():
+    launch_battery = LaunchConfiguration('launch_battery', default='false')
+
     # Path to the www directory inside the package's share folder
     www_dir = os.path.join(
         get_package_share_directory('polebot_web_interface'),
@@ -44,9 +50,24 @@ def generate_launch_description():
         output='screen'
     )
 
+    # 5. Optional PZEM-017 Battery Monitor (enable on physical hardware with launch_battery:=true)
+    battery_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource([
+            PathJoinSubstitution([
+                FindPackageShare('polebot_sensors'),
+                'launch',
+                'battery.launch.py',
+            ])
+        ]),
+        condition=IfCondition(launch_battery),
+    )
+
     return LaunchDescription([
+        DeclareLaunchArgument('launch_battery', default_value='false',
+                              description='Launch PZEM-017 RS485 battery monitor node'),
         http_server,
         rosbridge_node,
         web_backend_node,
         rosapi_node,
+        battery_launch,
     ])

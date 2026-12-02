@@ -1,0 +1,21 @@
+# Copy this file to:
+#   AMR-POLEBOT-/src/polebot_bringup/config/plugins.d/<your_method>.yaml
+# and rename `id`, `package`, `name`, and `category` to match your new package.
+
+id: my_custom_controller
+category: motion_control   # motion_control | path_planning | obstacle_avoidance | slam_method
+name: "My Custom Controller"
+badge: "Research Plugin"
+author: "Your Name — POLMAN TA 2026"
+version: "0.1.0"
+mode: launch
+package: polebot_plugin_template
+launch_file: plugin.launch.py
+launch_args:
+  max_linear_vel: "0.15"
+  max_angular_vel: "0.25"
+supports_sim_time: true
+description: "Custom modular algorithm package plugged into AMR-POLEBOT without modifying core files."
+params:
+  max_linear_vel: "0.15 m/s"
+  max_angular_vel: "0.25 rad/s"

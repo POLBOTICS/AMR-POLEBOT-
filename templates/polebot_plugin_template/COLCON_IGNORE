@@ -1,0 +1,3 @@
+# This marker keeps colcon from building the template folder in-place.
+# When you copy this folder to `AMR-POLEBOT-/src/<your_package_name>/`,
+# DELETE this COLCON_IGNORE file inside your new package!

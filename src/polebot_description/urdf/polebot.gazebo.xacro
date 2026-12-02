@@ -31,26 +31,26 @@
   </gazebo>
 
   <!-- LiDAR Sensor -->
-  <gazebo reference="lidar_link">
+  <gazebo reference="laser">
     <sensor name="laser" type="gpu_lidar">
       <always_on>true</always_on>
       <update_rate>10</update_rate>
       <visualize>true</visualize>
       <topic>/scan</topic>
-      <gz_frame_id>lidar_link</gz_frame_id>
+      <gz_frame_id>laser</gz_frame_id>
       <ray>
         <scan>
           <horizontal>
-            <!-- Autonics LSC specs: 270 deg FOV, 0.25 deg res ~ 1080 samples -->
-            <samples>1080</samples>
+            <!-- 180 deg forward hemisphere in laser frame (rpy=-pi/2 -> [0, pi] is forward [-90,+90] in base_link, clear of chassis) -->
+            <samples>540</samples>
             <resolution>1</resolution>
-            <min_angle>-2.356</min_angle>
-            <max_angle>2.356</max_angle>
+            <min_angle>0.0</min_angle>
+            <max_angle>3.14159</max_angle>
           </horizontal>
         </scan>
         <range>
-          <min>0.05</min>
-          <max>10.0</max>
+          <min>0.12</min>
+          <max>12.0</max>
           <resolution>0.01</resolution>
         </range>
         <noise>

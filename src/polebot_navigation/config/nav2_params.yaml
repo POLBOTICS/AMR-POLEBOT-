@@ -58,8 +58,8 @@ bt_navigator:
       plugin: "nav2_bt_navigator::NavigateToPoseNavigator"
     navigate_through_poses:
       plugin: "nav2_bt_navigator::NavigateThroughPosesNavigator"
-    # Custom BT XML: stops and waits 2s when obstacle detected, then backs up 15cm and replans
-    default_nav_to_pose_bt_xml: "/home/mirae/Desktop/AMR-POLEBOT-WS/src/polebot_navigation/behavior_trees/polebot_obstacle_stop_and_backup.xml"
+    # Custom BT XML (rewritten dynamically at launch time by navigation.launch.py via RewrittenYaml)
+    default_nav_to_pose_bt_xml: "polebot_obstacle_stop_and_backup.xml"
     default_nav_through_poses_bt_xml: "/opt/ros/jazzy/share/nav2_bt_navigator/behavior_trees/navigate_through_poses_w_replanning_and_recovery.xml"
 
     # plugin_lib_names is used to add custom BT plugins to the executor (vector of strings).

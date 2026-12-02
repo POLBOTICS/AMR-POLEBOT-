@@ -2,17 +2,23 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>polebot_web_interface</name>
-  <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="reddraxragerone@gmail.com">mirae</maintainer>
-  <license>TODO: License declaration</license>
+  <version>1.0.0</version>
+  <description>Web Command Center (3D Digital Twin, 2D Operator Client, RBAC, REST API, and TF2 bridge) for AMR-POLEBOT</description>
+  <maintainer email="polman@polman-bandung.ac.id">POLBOTICS — POLMAN Bandung</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rosbridge_server</exec_depend>
+  <exec_depend>rosapi</exec_depend>
+  <exec_depend>polebot_description</exec_depend>
+  <exec_depend>polebot_sensors</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
   <test_depend>ament_pep257</test_depend>
   <test_depend>python3-pytest</test_depend>
-
-  <exec_depend>rosbridge_server</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>

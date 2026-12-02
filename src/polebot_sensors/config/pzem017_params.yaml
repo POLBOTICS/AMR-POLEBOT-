@@ -1,0 +1,19 @@
+pzem017_battery_node:
+  ros__parameters:
+    # Stable udev symlink created by amr-hw-setup; falls back to /dev/ttyUSB0 automatically
+    serial_port: "/dev/pzem017"
+    fallback_port: "/dev/ttyUSB0"
+    baudrate: 9600
+    two_stop_bits: true       # PZEM-017 Modbus-RTU default is 9600 8N2
+    slave_address: 1          # Default 0x01 (auto-probes 0xF8 wildcard on timeout)
+    poll_hz: 1.0
+
+    # 4x GS Maintenance Free 12V VRLA in series (48V nominal)
+    # auto_detect_pack automatically adapts if pack is wired as 24V (2x12V) or 48V (4x12V)
+    auto_detect_pack: true
+    nominal_voltage: 48.0
+    voltage_full: 51.2
+    voltage_empty: 42.0
+    low_voltage_warn: 46.4
+    critical_voltage: 44.0
+    frame_id: "base_link"

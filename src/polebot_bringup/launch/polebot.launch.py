@@ -1,3 +1,5 @@
+import os
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -12,6 +14,23 @@ from launch_ros.actions import Node, PushRosNamespace
 from launch_ros.substitutions import FindPackageShare
 
 
+def _resolve_maps_dir():
+    if os.environ.get('POLEBOT_MAPS_DIR'):
+        return os.environ['POLEBOT_MAPS_DIR']
+    if os.environ.get('POLEBOT_WS_DIR'):
+        return os.path.join(os.environ['POLEBOT_WS_DIR'], 'maps')
+    for start in (os.path.realpath(__file__), get_package_share_directory('polebot_bringup')):
+        d = os.path.dirname(start)
+        for _ in range(10):
+            if os.path.isdir(os.path.join(d, 'maps')) and os.path.isdir(os.path.join(d, 'src')):
+                return os.path.join(d, 'maps')
+            parent = os.path.dirname(d)
+            if parent == d:
+                break
+            d = parent
+    return os.path.join(os.path.expanduser('~'), 'Desktop', 'AMR-POLEBOT-WS', 'maps')
+
+
 def generate_launch_description():
     # =================== Launch Arguments ===================
     use_sim_time     = LaunchConfiguration('use_sim_time')
@@ -23,7 +42,8 @@ def generate_launch_description():
     can_interface    = LaunchConfiguration('can_interface')
     map_yaml_file    = LaunchConfiguration('map')
 
-    declare_map             = DeclareLaunchArgument('map',             default_value='/home/mirae/Desktop/AMR-POLEBOT-WS/maps/polebot_map.yaml', description='Full path to map yaml file to load')
+    default_map_path        = os.path.join(_resolve_maps_dir(), 'polebot_map.yaml')
+    declare_map             = DeclareLaunchArgument('map',             default_value=default_map_path, description='Full path to map yaml file to load')
     declare_use_sim_time    = DeclareLaunchArgument('use_sim_time',    default_value='false',      description='Use simulation clock')
     declare_use_rviz        = DeclareLaunchArgument('use_rviz',        default_value='true',       description='Launch RViz2')
     declare_use_nav         = DeclareLaunchArgument('use_nav',         default_value='true',       description='Launch Nav2 navigation stack')
